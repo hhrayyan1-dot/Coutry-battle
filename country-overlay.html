@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحدي الدول</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#fff;background:transparent}
+body.ov{width:420px;padding:8px}
+h1{font-size:18px;font-weight:800;text-align:center;background:#0a1626e6;border:1px solid #ffffff1f;border-radius:14px;padding:4px 6px;margin-bottom:8px}
+#list{position:relative}
+.row{position:absolute;right:0;left:0;height:58px;border-radius:14px;background:#0a1626d9;border:1px solid #ffffff1a;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden;transition:top .6s cubic-bezier(.3,1.3,.5,1),box-shadow .4s}
+.bar{position:absolute;top:0;bottom:0;right:0;background:linear-gradient(270deg,var(--c),transparent);opacity:.5;transition:width .6s}
+.row.first{border-color:var(--c);box-shadow:0 0 20px -2px var(--c)}
+.row>*:not(.bar){position:relative}
+.rank{width:24px;font-weight:800;font-size:18px;text-align:center;opacity:.9}
+.row svg,.row img{width:48px;height:32px;border-radius:6px;flex:none;object-fit:cover;box-shadow:0 2px 6px #0009}
+.info{flex:1;min-width:0}
+.name{font-size:17px;font-weight:800;line-height:1.2}
+.top{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{text-align:left;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.score small{display:block;font-size:11px;font-weight:500;opacity:.8}
+.pop .score span{display:inline-block;animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.25);color:#fde68a}}
+#hint{text-align:center;font-size:15px;background:#0a1626e6;border:1px solid #ffffff1f;border-radius:14px;padding:5px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* panel */
+body.pn{background:#0b111b;padding:10px;font-size:13px}
+.pn section{background:#121b2a;border:1px solid #243247;border-radius:12px;padding:10px;margin-bottom:10px}
+.pn h2{font-size:15px;margin-bottom:6px;color:#5eead4}
+.pn input,.pn select,.pn textarea{background:#0b111b;color:#fff;border:1px solid #2c3d57;border-radius:8px;padding:5px 7px;font:inherit;max-width:100%}
+.pn button{background:#1d2b42;color:#fff;border:1px solid #34486a;border-radius:8px;padding:5px 9px;font:inherit;cursor:pointer}
+.pn button:hover{background:#27405f}
+.pn :focus-visible{outline:2px solid #5eead4}
+.pn #ov{width:420px;max-width:100%;margin:0 auto 10px;padding:8px;background:#05090f;border-radius:14px}
+.pc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #243247}
+.pc svg,.pc img{width:36px;height:24px;border-radius:4px;flex:none}
+.pc .n{flex:1;min-width:100px}.w{width:84px}
+.pn .danger{border-color:#7f2d3a;color:#fda4af}
+.pn small{opacity:.7}
+</style></head><body>
+<div id="ov"><h1 id="t"></h1><div id="list"></div><div id="hint"></div></div>
+<div id="pn" hidden>
+<section id="cn"><h2>الاتصال ب TikTok</h2>
+<div class="pc"><input id="cu" class="n" placeholder="@username ديال اللايف" dir="ltr"><button id="cb" data-op="conn">اتصل</button></div>
+<div class="pc"><input id="cw" class="n" placeholder="عنوان الجسر" dir="ltr"><small id="cs">غير متصل</small></div>
+<div class="pc"><label><input type="checkbox" id="dm"> وضع التجربة (demo)</label><button data-op="link">نسخ رابط OBS</button></div>
+<small>رابط OBS كيمشي ف Browser Source، وهاد الصفحة كاملة ف Custom Browser Dock.</small></section>
+<section id="cfg"></section>
+<section id="cl"></section>
+<section><h2>زيد دولة</h2>
+<div class="pc"><input id="nn" class="n" placeholder="الاسم"><input id="na" class="n" placeholder="أسماء بديلة (فاصلة)"></div>
+<div class="pc"><input id="nc" class="n" placeholder="ألوان العلم (مثلا #c1272d,#fff,#006233)"><input id="ni" class="n" placeholder="أو رابط صورة العلم"></div>
+<button data-op="addc">زيد الدولة</button></section>
+<section><h2>المشاركين</h2><input id="q" placeholder="قلب بالسمية" style="width:100%"><div id="ul"></div></section>
+<section><h2>أدوات</h2>
+<div class="pc"><button data-op="export">نسخة احتياطية</button><button data-op="import">استرجاع</button><button class="danger" data-op="reset" data-sure="1">تصفير النقاط والمشاركين</button></div>
+<textarea id="bk" rows="3" style="width:100%" placeholder="الصق هنا النسخة باش ترجعها"></textarea></section>
+</div>
+<script>
+const P=new URLSearchParams(location.search),OVL=P.has('overlay'),$=id=>document.getElementById(id);let demo=0;
+const svg=b=>`<svg viewBox="0 0 60 40" preserveAspectRatio="none">${b}</svg>`;
+const r=(c,y=0,h=40,x=0,w=60)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const tri=(a,b,c)=>r(a,0,13.4)+r(b,13.3,13.4)+r(c,26.6,13.4);
+const star=(x,y,s,c)=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="middle" dominant-baseline="central">★</text>`;
+const moon=(x,y,R,c,bg)=>`<circle cx="${x}" cy="${y}" r="${R}" fill="${c}"/><circle cx="${x+R*.3}" cy="${y}" r="${R*.8}" fill="${bg}"/>`;
+const C={
+ma:['المغرب',['المغرب','مغرب','maroc','morocco','maghrib','lmaghrib','almaghrib'],r('#c1272d')+`<path d="M30 10L36 29L20 17H40L24 29Z" fill="none" stroke="#006233" stroke-width="2"/>`],
+dz:['الجزائر',['الجزائر','جزائر','الدزاير','algerie','algeria','dzayer','jazair'],r('#006233',0,40,0,30)+r('#fff',0,40,30,30)+`<circle cx="30" cy="20" r="10" fill="#d21034"/><circle cx="33" cy="20" r="8" fill="#fff"/>`+star(34,20,11,'#d21034')],
+tn:['تونس',['تونس','tunisie','tunisia','tounes','tunis'],r('#e70013')+`<circle cx="30" cy="20" r="11" fill="#fff"/>`+moon(30,20,8,'#e70013','#fff')+star(33,20,9,'#e70013')],
+ly:['ليبيا',['ليبيا','libya','libye','libia'],tri('#e70013','#000','#239e46')+r('#000',10,20)+moon(28,20,6,'#fff','#000')+star(35,20,8,'#fff')],
+eg:['مصر',['مصر','egypt','egypte','masr','misr'],tri('#ce1126','#fff','#000')+`<circle cx="30" cy="20" r="4" fill="#c09300"/>`],
+sd:['السودان',['السودان','سودان','sudan','soudan'],tri('#d21034','#fff','#000')+`<path d="M0 0L22 20L0 40Z" fill="#007229"/>`],
+ps:['فلسطين',['فلسطين','palestine','falastin','filastin'],tri('#000','#fff','#009736')+`<path d="M0 0L24 20L0 40Z" fill="#ee2a35"/>`],
+jo:['الأردن',['الاردن','اردن','jordan','jordanie'],tri('#000','#fff','#007a3d')+`<path d="M0 0L28 20L0 40Z" fill="#ce1126"/>`+star(10,20,8,'#fff')],
+ye:['اليمن',['اليمن','يمن','yemen'],tri('#ce1126','#fff','#000')],
+sy:['سوريا',['سوريا','سورية','syria','syrie'],tri('#007a3d','#fff','#000')+star(18,20,9,'#ce1126')+star(30,20,9,'#ce1126')+star(42,20,9,'#ce1126')],
+mr:['موريتانيا',['موريتانيا','mauritanie','mauritania'],r('#00a95c')+r('#d01c1f',0,6)+r('#d01c1f',34,6)+`<path d="M16 18A14 14 0 0 0 44 18A16 10 0 0 1 16 18Z" fill="#ffd700"/>`+star(30,15,11,'#ffd700')]
+};
+const AC={ma:'#e03a40',dz:'#17a863',tn:'#ee2a3c',ly:'#239e46',eg:'#e0344a',sd:'#e0344a',ps:'#14b85a',jo:'#1a9a5c',ye:'#e0344a',sy:'#1a9a5c',mr:'#19b56e'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0640]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const KEY='countryOverlay2',def=()=>({users:{},countries:{},custom:{},over:{},off:{},cfg:{top:5,title:'🏆 تحدي الدول',hint:'اكتب اسم دولتك باش تشارك',hintOn:1,all:0}});
+let S=def();
+const load=j=>{S=Object.assign(def(),j);S.cfg=Object.assign(def().cfg,S.cfg)};
+try{const b=localStorage.getItem(KEY+'bak');if(b&&!OVL){localStorage.setItem(KEY,b);localStorage.removeItem(KEY+'bak')}}catch(e){}
+if(!P.has('reset'))try{load(JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('countryOverlay1')))}catch(e){}
+const save=()=>{if(!OVL)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const keys=()=>[...Object.keys(C),...Object.keys(S.custom)];
+const nameOf=k=>S.over[k]?.name||C[k]?.[0]||S.custom[k]?.name||k;
+const accOf=k=>S.custom[k]?.colors?.[0]||AC[k]||'#14b8a6';
+const aliasesOf=k=>[nameOf(k),...(C[k]?.[1]||[]),...(S.over[k]?.al||[])];
+const stripes=c=>(c&&c.length?c:['#888']).map((x,i,a)=>r(x,i*40/a.length,40/a.length+.3)).join('');
+const flag=k=>S.custom[k]?.img?`<img src="${esc(S.custom[k].img)}" alt="">`:svg(S.custom[k]?stripes(S.custom[k].colors):C[k][2]);
+let alias;const rebuild=()=>{alias=new Map();keys().forEach(k=>S.off[k]||aliasesOf(k).forEach(a=>alias.set(norm(a),k)))};
+const findCountry=t=>{const n=norm(t);if(alias.has(n))return alias.get(n);for(const w of n.split(' '))if(alias.has(w))return alias.get(w)};
+const get=k=>S.countries[k]||(S.countries[k]={score:0,members:0});
+function comment(id,name,text){
+  const k=findCountry(text);if(!id||!k||Object.hasOwn(S.users,'u:'+id))return;
+  S.users['u:'+id]={c:k,name:name||id,pts:1};const c=get(k);c.members++;c.score++;save();render();refresh();
+}
+function gift(id,coins){
+  const u=S.users['u:'+id];if(!u||!(coins>0))return;
+  u.pts+=coins;get(u.c).score+=coins;save();render();refresh();
+}
+/* commands sent by the control panel */
+function run(o){
+  const u=S.users['u:'+o.id];
+  switch(o.op){
+    case'set':get(o.k).score=Math.max(0,+o.v||0);break;
+    case'add':get(o.k).score=Math.max(0,get(o.k).score+(+o.v||0));break;
+    case'cfg':Object.assign(S.cfg,o.v);break;
+    case'over':S.over[o.k]=Object.assign(S.over[o.k]||{},o.v);break;
+    case'off':S.off[o.k]=o.v?1:0;break;
+    case'addc':S.custom[o.k]={name:o.name,colors:o.colors,img:o.img};S.over[o.k]={name:o.name,al:o.al};break;
+    case'delc':for(const i in S.users)if(S.users[i].c===o.k)delete S.users[i];delete S.custom[o.k];delete S.over[o.k];delete S.off[o.k];delete S.countries[o.k];break;
+    case'upts':if(u){get(u.c).score+=o.v-u.pts;u.pts=o.v}break;
+    case'umove':if(u&&o.k!==u.c){const a=get(u.c),b=get(o.k);a.score-=u.pts;a.members--;b.score+=u.pts;b.members++;u.c=o.k}break;
+    case'udel':if(u){const a=get(u.c);a.score-=u.pts;a.members--;delete S.users['u:'+o.id]}break;
+    case'reset':S.users={};S.countries={};break;
+    case'import':load(o.v);break;
+  }
+  rebuild();save();render();if(!OVL)pr();
+}
+const rows={};
+function render(){
+  const cf=S.cfg,MAX=P.has('top')?Math.max(1,Math.min(15,+P.get('top')||5)):Math.max(1,Math.min(15,+cf.top||5)),H=64;
+  $('t').textContent=cf.title;$('t').hidden=!cf.title;
+  $('hint').textContent=cf.hint;$('hint').hidden=!cf.hintOn||!cf.hint;
+  const src=cf.all?keys().map(k=>[k,S.countries[k]||{score:0,members:0}]):Object.entries(S.countries);
+  const top=src.filter(([k])=>!S.off[k]&&(C[k]||S.custom[k])).sort((a,b)=>b[1].score-a[1].score).slice(0,MAX),box=$('list');
+  const max=top[0]&&top[0][1].score>0?top[0][1].score:1;
+  for(const k in rows)if(!top.some(t=>t[0]===k)){rows[k].remove();delete rows[k]}
+  top.forEach(([k,c],i)=>{
+    let e=rows[k];
+    if(!e){e=rows[k]=document.createElement('div');
+      e.innerHTML=`<div class="bar"></div><span class="rank"></span><span class="fl"></span><div class="info"><div class="name"></div><div class="top"></div></div><div class="score"><span></span><small></small></div>`;
+      box.appendChild(e)}
+    e.className='row'+(i?'':' first')+(e._s!==undefined&&e._s!==c.score?' pop':'');
+    if(e._s!==undefined&&e._s!==c.score){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+    e._s=c.score;e.style.top=i*H+'px';e.style.setProperty('--c',accOf(k));
+    const best=Object.values(S.users).filter(u=>u.c===k).sort((a,b)=>b.pts-a.pts)[0];
+    e.querySelector('.fl').innerHTML=flag(k);
+    e.querySelector('.name').textContent=nameOf(k);
+    e.querySelector('.bar').style.width=c.score/max*100+'%';
+    e.querySelector('.rank').textContent=i?i+1:'👑';
+    e.querySelector('.top').textContent=best?'⭐ '+best.name:'';
+    e.querySelector('.score span').textContent=c.score.toLocaleString('en');
+    e.querySelector('small').textContent='👥 '+c.members;
+  });
+  box.style.height=top.length*H+'px';
+}
+function handle(m){
+  if(m&&m.event==='status')return st(m.data?.text||'');
+  const d=m&&m.data;if(!d)return;
+  const id=d.uniqueId||d.user?.uniqueId,name=d.nickname||d.user?.nickname;
+  if(m.event==='chat')comment(id,name,d.comment);
+  if(m.event==='gift'){
+    if(d.giftType===1&&!d.repeatEnd)return;
+    gift(id,(+d.diamondCount||0)*(+d.repeatCount||1));
+  }
+}
+let ws,want=0;
+const st=t=>{const e=$('cs');if(e)e.textContent=t};
+function connect(){
+  if(!want)return;clearTimeout(connect.t);
+  try{ws=new WebSocket(S.cfg.ws||'ws://localhost:21213/')}catch(e){st('عنوان غلط');return}
+  ws.onopen=()=>{st('الجسر متصل');const u=(S.cfg.user||'').replace(/^@/,'').trim();if(u)ws.send(JSON.stringify({cmd:'connect',username:u}))};
+  ws.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(x){}};
+  ws.onclose=()=>{st(want?'كنعاود نتصل...':'غير متصل');if(want)connect.t=setTimeout(connect,3000)};
+}
+let dt;
+function demoSet(on){
+  clearInterval(dt);
+  if(on){
+    localStorage.setItem(KEY+'bak',JSON.stringify(S));const k=S;
+    S=Object.assign(def(),{cfg:k.cfg,custom:k.custom,over:k.over,off:k.off});rebuild();render();pr();
+    let n=0;const ks=keys();
+    const tick=()=>{const id='demo'+(++n);comment(id,'تجربة '+n,nameOf(ks[Math.random()*Math.min(6,ks.length)|0]));if(Math.random()<.5)gift(id,Math.random()*100|0)};
+    for(let i=0;i<12;i++)tick();dt=setInterval(tick,1200);
+  }else{
+    try{load(JSON.parse(localStorage.getItem(KEY+'bak')))}catch(e){}
+    localStorage.removeItem(KEY+'bak');rebuild();save();render();pr();
+  }
+}
+/* control panel */
+const send=run;let RT;
+const refresh=()=>{if(OVL)return;clearTimeout(RT);RT=setTimeout(()=>document.activeElement?.closest('#cfg,#cl,#ul,#q,#cn')?refresh():pr(),700)};
+function pr(){
+  const c=S.cfg;
+  $('cfg').innerHTML=`<h2>الإعدادات</h2><div class="pc"><label>العنوان <input data-f="cfg" data-n="title" value="${esc(c.title)}"></label><label>الجملة <input data-f="cfg" data-n="hint" value="${esc(c.hint)}"></label></div><div class="pc"><label>عدد الدول <input class="w" type="number" min="1" max="15" data-f="cfg" data-n="top" value="${c.top}"></label><label><input type="checkbox" data-f="cfg" data-n="hintOn" ${c.hintOn?'checked':''}> اظهر الجملة</label><label><input type="checkbox" data-f="cfg" data-n="all" ${c.all?'checked':''}> اظهر كل الدول (حتى 0)</label></div>`;
+  $('cl').innerHTML=`<h2>الدول والنقاط</h2>`+keys().map(k=>{const s=S.countries[k]||{score:0,members:0};
+    return `<div class="pc">${flag(k)}<input class="n" data-f="name" data-k="${k}" value="${esc(nameOf(k))}"><input class="w" type="number" data-f="score" data-k="${k}" value="${s.score}">`
+    +[-100,-10,10,100].map(v=>`<button data-op="add" data-k="${k}" data-v="${v}">${v>0?'+':''}${v}</button>`).join('')
+    +`<label><input type="checkbox" data-f="off" data-k="${k}" ${S.off[k]?'checked':''}> إيقاف</label><input class="n" data-f="al" data-k="${k}" placeholder="أسماء بديلة (فاصلة)" value="${esc((S.over[k]?.al||[]).join('، '))}">`
+    +(S.custom[k]?`<button class="danger" data-op="delc" data-k="${k}" data-sure="1">حذف</button>`:'')+`<small>👥 ${s.members}</small></div>`}).join('');
+  uls();
+}
+function uls(){
+  const q=norm($('q').value);
+  $('ul').innerHTML=Object.entries(S.users).filter(([k,u])=>!q||norm(u.name+' '+k).includes(q)).sort((a,b)=>b[1].pts-a[1].pts).slice(0,30).map(([k,u])=>{
+    const id=encodeURIComponent(k.slice(2));
+    return `<div class="pc"><b class="n">${esc(u.name)}</b><input class="w" type="number" data-f="upts" data-id="${id}" value="${u.pts}"><select data-f="umove" data-id="${id}">${keys().map(x=>`<option value="${x}" ${x===u.c?'selected':''}>${esc(nameOf(x))}</option>`).join('')}</select><button class="danger" data-op="udel" data-id="${id}" data-sure="1">🗑</button></div>`}).join('')||'<small>ما كاين حتى مشارك</small>';
+}
+function startPanel(){
+  $('pn').hidden=false;pr();$('cu').value=S.cfg.user||'';$('cw').value=S.cfg.ws||'ws://localhost:21213/';
+  $('cu').onchange=()=>run({op:'cfg',v:{user:$('cu').value.trim()}});
+  $('cw').onchange=()=>run({op:'cfg',v:{ws:$('cw').value.trim()}});
+  $('dm').onchange=e=>demoSet(e.target.checked);
+  $('q').oninput=uls;
+  $('pn').onchange=e=>{const t=e.target,d=t.dataset,k=d.k,id=d.id&&decodeURIComponent(d.id),f=d.f;if(!f)return;
+    if(f==='cfg')send({op:'cfg',v:{[d.n]:t.type==='checkbox'?+t.checked:t.type==='number'?+t.value:t.value}});
+    if(f==='name')send({op:'over',k,v:{name:t.value}});
+    if(f==='al')send({op:'over',k,v:{al:t.value.split(/[,،]/).map(s=>s.trim()).filter(Boolean)}});
+    if(f==='score')send({op:'set',k,v:t.value});
+    if(f==='off')send({op:'off',k,v:t.checked});
+    if(f==='upts')send({op:'upts',id,v:+t.value||0});
+    if(f==='umove')send({op:'umove',id,k:t.value});
+    t.blur()};
+  $('pn').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=d.id&&decodeURIComponent(d.id);
+    if(d.sure&&!b.dataset.s){b.dataset.s=1;b.textContent='متأكد؟';setTimeout(pr,2500);return}
+    if(d.op==='conn'){if(want){want=0;S.cfg.want=0;save();ws&&ws.close();st('غير متصل');b.textContent='اتصل'}else{S.cfg.user=$('cu').value.trim();S.cfg.ws=$('cw').value.trim()||'ws://localhost:21213/';S.cfg.want=want=1;save();connect();b.textContent='قطع'}return}
+    if(d.op==='link'){const u=location.href.split(/[?#]/)[0]+'?overlay';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>st('تنسخ الرابط ✓')).catch(()=>st(u));return}
+    if(d.op==='add')send({op:'add',k:d.k,v:+d.v});
+    if(d.op==='delc')send({op:'delc',k:d.k});
+    if(d.op==='udel')send({op:'udel',id});
+    if(d.op==='reset')send({op:'reset'});
+    if(d.op==='export')$('bk').value=JSON.stringify(S);
+    if(d.op==='import')try{send({op:'import',v:JSON.parse($('bk').value)})}catch(x){$('bk').value='JSON غلط'}
+    if(d.op==='addc'){const name=$('nn').value.trim();if(!name)return;
+      send({op:'addc',k:'x'+Date.now().toString(36),name,al:$('na').value.split(/[,،]/).map(s=>s.trim()).filter(Boolean),colors:$('nc').value.split(',').map(s=>s.trim()).filter(Boolean),img:$('ni').value.trim()});
+      ['nn','na','nc','ni'].forEach(i=>$(i).value='')}};
+}
+rebuild();render();
+if(OVL){document.body.className='ov';addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{load(JSON.parse(e.newValue));rebuild();render()}catch(x){}})}
+else{document.body.className='pn';save();startPanel();want=+S.cfg.want||0;$('cb').textContent=want?'قطع':'اتصل';if(want)connect()}
+</script></body></html>
